@@ -232,6 +232,19 @@ check('Merge im Objekt device bleibt sonst erhalten', isset($s6['device']['extru
 $s7 = BambuState::merge($s1, ['device' => ['extruder' => ['state' => 33042, 'info' => [['id' => 1, 'temp' => 77]]]]]);
 check('Extruder ueber id zusammengefuehrt', [count($s7['device']['extruder']['info']), $s7['device']['extruder']['info'][1]['temp'], $s7['device']['extruder']['info'][0]['temp']],
     [2, 77, $voll['device']['extruder']['info'][0]['temp']]);
+// Spule entnommen: der Drucker meldet den Slot nur noch mit id und state (H2C, siehe Fixture: AMS 0, Slot 1) bzw. nur mit id (ohne state)
+$slot = fn(array $tray): array => BambuMapper::map(BambuState::merge($s1, ['ams' => ['ams' => [['id' => '1', 'tray' => [$tray]]]]]));
+$leer = BambuMapper::map(BambuState::merge($s1, ['ams' => ['ams' => [['id' => '1', 'tray' => [['id' => '0'] + $voll['ams']['ams'][0]['tray'][1]]]]]]));
+check('AMS: Slot vor dem Entnehmen belegt', BambuMapper::map($s1)['ams/1/slot/0/belegt'], '1');
+check('AMS: Spule entnommen (id und state wie am H2C) = nicht belegt, ohne Typ, Farbe und Restmenge',
+    [$leer['ams/1/slot/0/belegt'], isset($leer['ams/1/slot/0/typ']), isset($leer['ams/1/slot/0/farbe']), isset($leer['ams/1/slot/0/rest_prozent'])], ['0', false, false, false]);
+check('AMS: Spule entnommen (nur id) = nicht belegt', $slot(['id' => '0'])['ams/1/slot/0/belegt'], '0');
+check('AMS: die anderen Slots bleiben belegt', [$leer['ams/1/slot/1/belegt'], $leer['ams/1/slot/2/belegt'], $leer['ams/1/slot/3/belegt']], ['1', '1', '1']);
+check('AMS: Teil-Update nur mit state, Spule steckt noch = weiter belegt', $slot(['id' => '0', 'state' => 11])['ams/1/slot/0/belegt'], '1');
+$s8 = BambuState::merge($s1, ['ams' => ['ams' => [['id' => '1', 'tray' => [['id' => '0', 'state' => 0]]]]]]);
+$s9 = BambuState::merge($s8, ['ams' => ['ams' => [['id' => '1', 'tray' => [['id' => '0', 'state' => 11, 'tray_type' => 'PETG', 'tray_color' => 'FF8800FF']]]]]]);
+$neu = BambuMapper::map($s9);
+check('AMS: neue Spule eingesetzt = wieder belegt, ohne Restmenge der alten', [$neu['ams/1/slot/0/belegt'], $neu['ams/1/slot/0/typ'], isset($neu['ams/1/slot/0/rest_prozent'])], ['1', 'PETG', false]);
 
 // ---------------------------------------------------------------- Unit: Konfiguration
 $d0 = BambuConfig::defaults();
