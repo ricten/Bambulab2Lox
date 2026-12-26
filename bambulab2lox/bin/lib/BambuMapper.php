@@ -65,15 +65,25 @@ final class BambuMapper
         return sprintf('HMS_%04X_%04X_%04X_%04X', ($a >> 16) & 0xFFFF, $a & 0xFFFF, ($c >> 16) & 0xFFFF, $c & 0xFFFF);
     }
 
+    /** Projektname im Modul esp32 bei aelterer Firmware von P1 und A1, die keinen product_name meldet (Quelle: ha-bambulab, pybambu/utils.py). */
+    private const PROJEKTNAMEN = ['C11' => 'Bambu Lab P1P', 'C12' => 'Bambu Lab P1S', 'N1' => 'Bambu Lab A1 mini', 'N2S' => 'Bambu Lab A1'];
+
     /** Modell und Firmware aus der Antwort auf get_version (Liste der Module). @return array{modell:?string,firmware:?string} */
     public static function version(array $module): array
     {
+        $modell = $projekt = $firmware = null;
         foreach ($module as $m) {
-            if (is_array($m) && ($m['name'] ?? '') === 'ota') {
-                return ['modell' => ($m['product_name'] ?? '') !== '' ? (string)$m['product_name'] : null, 'firmware' => ($m['sw_ver'] ?? '') !== '' ? (string)$m['sw_ver'] : null];
+            if (!is_array($m)) {
+                continue;
+            }
+            if (($m['name'] ?? '') === 'ota') {
+                $modell = $modell ?? (($m['product_name'] ?? '') !== '' ? (string)$m['product_name'] : null);
+                $firmware = $firmware ?? (($m['sw_ver'] ?? '') !== '' ? (string)$m['sw_ver'] : null);
+            } elseif (($m['name'] ?? '') === 'esp32' && is_string($m['project_name'] ?? null)) {
+                $projekt = self::PROJEKTNAMEN[$m['project_name']] ?? null;
             }
         }
-        return ['modell' => null, 'firmware' => null];
+        return ['modell' => $modell ?? $projekt, 'firmware' => $firmware];
     }
 
     /** Liefert der Drucker nur Teil-Updates (P1, A1)? Dann muss der volle Zustand regelmaessig neu angefordert werden. */

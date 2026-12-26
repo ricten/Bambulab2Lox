@@ -126,6 +126,14 @@ check('teilUpdates unbekannt', BambuMapper::teilUpdates(null), false);
 $gv = fixture('h2c_get_version.json');
 $ver = BambuMapper::version($gv['info']['module']);
 check('Version: Modell und Firmware aus dem Modul ota', $ver, ['modell' => 'Bambu Lab H2C', 'firmware' => '01.03.00.00']);
+// Aeltere Firmware von P1 und A1 meldet keinen product_name, nur den Projektnamen im Modul esp32 (Aufbau laut ha-bambulab)
+$altFw = fn(string $projekt): array => BambuMapper::version([['name' => 'ota', 'sw_ver' => '01.07.00.00', 'hw_ver' => 'OTA'], ['name' => 'esp32', 'project_name' => $projekt, 'sw_ver' => '01.07.23.47', 'hw_ver' => 'AP04']]);
+check('Version: aeltere Firmware, Modell aus dem Projektnamen', array_map(fn($x) => $altFw($x)['modell'], ['C11', 'C12', 'N1', 'N2S']), ['Bambu Lab P1P', 'Bambu Lab P1S', 'Bambu Lab A1 mini', 'Bambu Lab A1']);
+check('Version: aeltere Firmware gilt als Teil-Updates', array_map(fn($x) => BambuMapper::teilUpdates($altFw($x)['modell']), ['C11', 'C12', 'N1', 'N2S']), [true, true, true, true]);
+check('Version: Firmware weiter aus dem Modul ota', $altFw('C12')['firmware'], '01.07.00.00');
+check('Version: unbekannter Projektname = kein Modell', $altFw('X99')['modell'], null);
+check('Version: product_name geht vor, auch wenn esp32 zuerst kommt', BambuMapper::version([['name' => 'esp32', 'project_name' => 'C11'], ['name' => 'ota', 'sw_ver' => '01.08.00.00', 'product_name' => 'Bambu Lab P1S']]), ['modell' => 'Bambu Lab P1S', 'firmware' => '01.08.00.00']);
+check('Version: ohne Module und mit Unsinn', [BambuMapper::version([]), BambuMapper::version(['x', ['name' => 'esp32', 'project_name' => ['C11']]])], array_fill(0, 2, ['modell' => null, 'firmware' => null]));
 $pD = fixture('h2c_druckt.json')['print'];
 $m = BambuMapper::map($pD, $ver);
 check('H2C druckt: status_text deutsch, status_roh unveraendert', [$m['status_text'], $m['status_roh']], ['druckt', 'RUNNING']);

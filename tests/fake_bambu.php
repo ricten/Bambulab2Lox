@@ -5,7 +5,7 @@
  * Spielt die anonymisierten Reports aus tests/fixtures (H2C) ab und kennt: get_version, pushall, ledctrl, pause, resume, stop, print_speed.
  * Steuerung ueber <verzeichnis>/bbl_<port>.json (wird laufend gelesen), z. B. {"modell":"h2c","dev":true,"code":"testcode","state":"druckt"}:
  *   modell  h2c  = bei jedem Report der volle Zustand (wie X1 und H2)
- *           p1   = nur geaenderte Werte (wie P1 und A1); pushall liefert alles
+ *           p1   = nur geaenderte Werte (wie P1 und A1); pushall liefert alles; get_version wie aeltere Firmware (ohne product_name)
  *   dev     true = Entwicklermodus an; false = print.*-Befehle antworten "mqtt message verify failed"
  *   code    erwarteter Access Code (falscher Code: CONNACK 4)
  *   state   druckt | leerlauf (laedt den entsprechenden Zustand neu); reset: Zahl erhoehen laedt den Zustand ebenfalls neu
@@ -215,10 +215,11 @@ while (true) {
                     if ($cfg['modell'] === 'p1') {
                         foreach ($v['info']['module'] as &$m) {
                             if (($m['name'] ?? '') === 'ota') {
-                                $m['product_name'] = 'Bambu Lab P1S';
+                                unset($m['product_name']);
                             }
                         }
                         unset($m);
+                        $v['info']['module'][] = ['name' => 'esp32', 'project_name' => 'C12', 'sw_ver' => '01.07.23.47', 'hw_ver' => 'AP04', 'sn' => 'TESTSERIAL', 'flag' => 0];
                     }
                     $publishReport($s, json_encode($v));
                 } elseif ($typ === 'pushing' && $cmd === 'pushall') {
