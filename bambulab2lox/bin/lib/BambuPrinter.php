@@ -47,16 +47,24 @@ final class BambuPrinter
         $this->seq = 1000 + random_int(0, 8000);   // klar ueber den sequence_id des Druckers (zaehlt ab 0)
     }
 
-    /** Einstellungen aktualisieren; bei geaendertem Zugang wird neu verbunden. */
+    /**
+     * Einstellungen aktualisieren. Bei geaendertem Zugang wird sofort neu verbunden, auch wenn gerade keine Verbindung besteht
+     * (falscher Access Code, falsche Adresse): sonst liefe erst die Wartezeit nach dem letzten Fehlversuch ab (bis zu 2 Minuten).
+     */
     public function configure(array $cfg, int $pushallAbstand): void
     {
         $zugang = fn(array $c) => [$c['host'], $c['port'] ?? 8883, $c['seriennummer'], $c['zugangscode']];
-        if ($zugang($cfg) !== $zugang($this->cfg) && $this->mqtt !== null) {
-            $this->mqtt->close();
-            $this->mqtt = null;
+        if ($zugang($cfg) !== $zugang($this->cfg)) {
+            $this->close();
             $this->nextConnect = 0;
             $this->backoff = 2;
             $this->authFehler = false;
+        }
+        if ($cfg['seriennummer'] !== $this->cfg['seriennummer']) {      // anderer Drucker unter gleichem Namen: nichts vom alten behalten
+            $this->print = [];
+            $this->ver = [];
+            $this->reports = 0;
+            $this->devModusFehlt = false;
         }
         $this->cfg = $cfg;
         $this->name = $cfg['name'];

@@ -318,6 +318,13 @@ check('Drucker: Zustand', $pr0->zustand(), 'RUNNING');
 $pr1 = new BambuPrinter(['name' => 'y', 'host' => '127.0.0.1', 'port' => 1, 'seriennummer' => 'S1', 'zugangscode' => 'abcd1234', 'befehle' => $keine], $log0, 'f');
 check('Drucker mit gesperrten Befehlen: gesperrt vor Verbindung', str_starts_with($pr1->befehl('licht_kammer', '1', microtime(true)), 'abgelehnt: Befehle sind gesperrt'), true);
 check('Drucker: Status vor dem ersten Verbindungsversuch ist in Ordnung', [$pr1->status(time())['ok'], $pr1->status(time())['aus']], [true, false]);
+// Zugang geaendert: gleicher Drucker behaelt seinen Zustand, ein anderer (neue Seriennummer) beginnt leer
+$zug = ['name' => 'x', 'host' => '127.0.0.1', 'port' => 1, 'seriennummer' => 'S1', 'zugangscode' => 'abcd1234', 'befehle' => $alle];
+$pr0->aufnehmen($gv, time());
+$pr0->configure(['host' => '127.0.0.2'] + $zug, 300);
+check('Neue Adresse, gleiche Seriennummer: Zustand und Modell bleiben', [$pr0->zustand(), $pr0->status(time())['modell'], $pr0->status(time())['reports']], ['RUNNING', $ver['modell'], 1]);
+$pr0->configure(['seriennummer' => 'S2'] + $zug, 300);
+check('Neue Seriennummer: keine Werte, kein Zustand und kein Modell des alten Druckers', [$pr0->werte(true), $pr0->zustand(), $pr0->status(time())['modell'], $pr0->status(time())['reports']], [[], null, null, 0]);
 
 // ---------------------------------------------------------------- Unit: HMS-Klartext (Zuordnung, Auswertung, Mapper, Konfiguration)
 const HMS_TEXT_A = 'Testtext: Gewindestangen schmieren (Prüfung: ÄÖÜ ß, 日本語)';
@@ -617,6 +624,11 @@ if (!$bblSkip) {
     check('Drucker aus (nicht erreichbar, kein Druck): erwartet, kein Fehler', [$stat()['drucker']['weg']['ok'] ?? null, $stat()['drucker']['weg']['aus'] ?? null], [true, true]);
     check('Drucker aus: verbunden 0', waitFor(fn() => $has('bambulab/weg/verbunden', '0')), true);
     check('Die anderen Drucker laufen weiter', [$stat()['drucker']['h2c']['verbunden'] ?? null, $stat()['drucker']['p1']['verbunden'] ?? null], [true, true]);
+    // Nach vier Fehlversuchen (0, 2, 6, 14 s) wartet der Dienst 16 s: ein korrigierter Access Code muss trotzdem gleich wirken
+    check('Falscher Access Code: vier Versuche mit wachsendem Abstand', waitFor(fn() => substr_count($bblog($pA), "CONNECT\tbad") >= 4, 25), true);
+    $conf['drucker'][2]['zugangscode'] = 'testcode';
+    Util::jsonSave($e2e . '/bambulab.json', $conf);
+    check('Access Code korrigiert: sofort verbunden, ohne die Wartezeit abzuwarten', waitFor(fn() => $has('bambulab/falsch/verbunden', '1'), 8), true);
     $conf['drucker'][2]['aktiv'] = false;
     Util::jsonSave($e2e . '/bambulab.json', $conf);
     @unlink($dir . '/mqtt.log');
