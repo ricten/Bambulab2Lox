@@ -181,9 +181,8 @@ final class BambuMapper
                 $t = self::gepackt($e['temp'] ?? null);
                 if ($t !== null) {
                     $set('duese/' . (int)$e['id'] . '/temperatur_c', (string)$t[0]);
-                    if ($t[1] !== null) {
-                        $set('duese/' . (int)$e['id'] . '/soll_c', (string)$t[1]);
-                    }
+                    // Heizung aus: der H2C laesst den Sollteil weg (dazu meldet er nozzle_target_temper 0). Ohne die 0 bliebe der letzte Sollwert stehen
+                    $set('duese/' . (int)$e['id'] . '/soll_c', (string)($t[1] ?? 0));
                 }
             }
         }

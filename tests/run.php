@@ -137,7 +137,7 @@ check('H2C druckt: Duese Ist/Soll', [$m['duese_c'], $m['duese_soll_c']], ['220',
 check('H2C druckt: Bett Ist/Soll', [$m['bett_c'], $m['bett_soll_c'] ?? null], ['55', '55']);
 check('H2C druckt: Kammer aus device.ctc (kein chamber_temper)', $m['kammer_c'], '28');
 check('H2C druckt: Duese 0 gepackt (Ist 220, Soll 220)', [$m['duese/0/temperatur_c'], $m['duese/0/soll_c']], ['220', '220']);
-check('H2C druckt: Duese 1 nur Ist', [$m['duese/1/temperatur_c'], isset($m['duese/1/soll_c'])], ['39', false]);
+check('H2C druckt: Duese 1 heizt nicht (Soll 0)', [$m['duese/1/temperatur_c'], $m['duese/1/soll_c'] ?? null], ['39', '0']);
 check('H2C druckt: aktive Duese 0 von 2', [$m['duese/aktiv'], $m['duese/anzahl']], ['0', '2']);
 check('H2C druckt: kein Duesenwechsel', $m['duesenwechsel'], '0');
 check('H2C druckt: Luefter in Prozent', [$m['luefter/bauteil_prozent'], $m['luefter/kammer_prozent'], $m['luefter/duesenkuehlung_prozent']], ['0', '27', '93']);
@@ -172,7 +172,7 @@ $pI = fixture('h2c_leerlauf_fertig.json')['print'];
 $mi = BambuMapper::map($pI, $ver);
 check('H2C fertig: Zustand', [$mi['status_text'], $mi['status_roh'], $mi['zustand/fertig'], $mi['zustand/druckt']], ['fertig', 'FINISH', '1', '0']);
 check('H2C fertig: Schicht = Gesamtzahl', [$mi['schicht'], $mi['schichten_gesamt']], ['460', '460']);
-check('H2C fertig: kein Soll fuer Duese 1', isset($mi['duese/1/soll_c']), false);
+check('H2C fertig: Soll 0 fuer beide Duesen, wie duese_soll_c', [$mi['duese_soll_c'], $mi['duese/0/soll_c'] ?? null, $mi['duese/1/soll_c'] ?? null], ['0', '0', '0']);
 check('Mapper: ohne print leer', BambuMapper::map([]), []);
 
 // Zustaende
@@ -671,6 +671,12 @@ if (!$bblSkip) {
     check('Drucker nach dem Druck ausgeschaltet: verbunden 0', waitFor(fn() => $has('bambulab/p1/verbunden', '0'), 20), true);
     sleep(3);
     check('Drucker nach dem Druck ausgeschaltet: kein Fehler (status.json, status/ok)', [$stat()['drucker']['p1']['ok'] ?? null, $stat()['drucker']['p1']['aus'] ?? null, $stat()['ok'] ?? null], [true, true, 1]);
+
+    // Nach dem Druck: die Duese heizt nicht mehr, der alte Sollwert darf nicht stehen bleiben
+    @unlink($dir . '/mqtt.log');
+    $ctl($pA, ['modell' => 'h2c', 'dev' => true, 'code' => 'testcode', 'state' => 'leerlauf', 'reset' => 8]);
+    check('H2C Druck fertig', waitFor(fn() => $has('bambulab/h2c/zustand/fertig', '1'), 12), true);
+    check('H2C Druck fertig: Soll der Duese 0 geht auf 0', waitFor(fn() => $has('bambulab/h2c/duese/0/soll_c', '0'), 5), true);
 
     // ---------------------------------------------------------------- Dienst beenden: status/ok 0
     stopProc($svc);

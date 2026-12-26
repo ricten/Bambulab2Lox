@@ -36,7 +36,7 @@ Schema `bambulab/<name>/<wert>`, `<name>` = Name des Druckers aus den Einstellun
 
 | Topic | Einheit | Bedeutung |
 |---|---|---|
-| `duese/<k>/temperatur_c`, `soll_c` | °C | je Düse (k = 0, 1). Der Drucker meldet den Wert gepackt: untere 16 Bit Ist, obere 16 Bit Soll (z. B. 3276848 = 48 °C Ist, 50 °C Soll) |
+| `duese/<k>/temperatur_c`, `soll_c` | °C | je Düse (k = 0, 1). Der Drucker meldet den Wert gepackt: untere 16 Bit Ist, obere 16 Bit Soll (z. B. 3276848 = 48 °C Ist, 50 °C Soll). Heizt die Düse nicht, ist `soll_c` 0 |
 | `duese/aktiv` | 0/1/−1 | Index der aktiven Düse; −1 während des Umschaltens. Deutung aus der Aufnahme eines Drucks mit Düsenwechseln (`device.extruder.state`, Bits 4–7); welche Düse links und welche rechts ist, steht nicht in den Daten |
 | `duese/anzahl` | – | Zahl der Düsen (`device.extruder.state`, untere 4 Bit) |
 | `duesenwechsel` | 0/1 | H2C: 1, solange der Düsenhalter eine Düse tauscht (`device.holder.stat` ungleich 0) |
