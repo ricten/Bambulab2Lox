@@ -61,7 +61,7 @@ Schema `bambulab/<name>/<wert>`, Zahlen mit Punkt, Zustände 0/1, nicht retained
 | `schicht`, `schichten_gesamt` | – | `layer_num`, `total_layer_num` |
 | `auftrag` | Text | `subtask_name` (sonst `gcode_file`) |
 | `duese_c`, `duese_soll_c` | °C | `nozzle_temper`, `nozzle_target_temper` |
-| `duese/<k>/temperatur_c`, `soll_c` | °C | nur H2: `device.extruder.info[k].temp` ist **gepackt**: untere 16 Bit = Ist, obere 16 Bit = Soll (z. B. `3276848` = 48 °C Ist, 50 °C Soll) |
+| `duese/<k>/temperatur_c`, `soll_c` | °C | nur H2: `device.extruder.info[k].temp` ist **gepackt**: untere 16 Bit = Ist, obere 16 Bit = Soll (z. B. `3276848` = 48 °C Ist, 50 °C Soll); fehlt der Sollteil, heizt die Düse nicht und `soll_c` ist 0 |
 | `duese/aktiv` | 0/1/−1 | nur H2: `(device.extruder.state >> 4) & 0xF` = Index der aktiven Düse, `15` (0xF) = Düse wird gewechselt (→ −1) |
 | `duese/anzahl` | – | nur H2: `device.extruder.state & 0xF` (2) |
 | `duesenwechsel` | 0/1 | nur H2C: 1 solange `device.holder.stat` ≠ 0 (Düsenhalter tauscht eine Düse am Werkzeugkopf) |
@@ -139,7 +139,7 @@ Wie Fronius2Lox/Nut2Lox: eigenes Repo `bambulab/` mit `plugin.cfg` (Name `bambul
 
 **Aufnahme eines Drucks mit Düsenwechseln (2026-11-10, nur lesen, erste Minuten):** Die Auswertung der Änderungen (jede Wertänderung mit Zeitstempel) zeigt, ohne offizielle Doku, diese Deutung. Sie ist mit den Zeitpunkten der Wechsel abgeglichen, aber noch **zu bestätigen**:
 - `device.extruder.state`: untere 4 Bit = Zahl der Düsen (2), Bits 4–7 = **aktive Düse** (0 oder 1), `0xF` während des Umschaltens. Der Umschaltzeitpunkt deckt sich mit der Aktivität in `device.extruder.info[1]` und mit der Schicht-Phase (`stg_cur`).
-- `device.extruder.info[k].temp` ist gepackt (Ist unten, Soll oben, je 16 Bit). Sonst steht dort bei Ruhe nur die Ist-Temperatur (z. B. 36). Das Top-Level-Feld `nozzle_temper` zeigt die Ist-Temperatur der gerade aktiven Düse.
+- `device.extruder.info[k].temp` ist gepackt (Ist unten, Soll oben, je 16 Bit). Sonst steht dort bei Ruhe nur die Ist-Temperatur (z. B. 36); das Plugin sendet dann `soll_c` = 0 (im selben Report steht `nozzle_target_temper` auf 0). Das Top-Level-Feld `nozzle_temper` zeigt die Ist-Temperatur der gerade aktiven Düse.
 - **Hotend-Wechsel am Düsenhalter:** `device.holder.stat` läuft 6 → 8 → 9 → 10 → 0, `device.holder.pos` wechselt dabei zwischen 1, 2 und 3, `device.nozzle.src_id`/`tar_id` zeigen die Kennung der Düse vor und nach dem Tausch (hier 19 → 16 → 19). Während des Wechsels ändern sich `device.nozzle.exist` (Bitmaske der belegten Plätze) und die `id`-Einträge in `device.nozzle.info[]`.
 - `device.nozzle.info[]` hat 7 Einträge (Plätze) mit `id`, `type` (z. B. `HS01`), `diameter` (0,4 / 0,2), `fila_id` (zuletzt verwendetes Filament) und `wear`.
 - Die Schritte eines Wechsels erscheinen in `stg_cur` (Stufenkennung des Druckers, z. B. 29, 13, 74, 72, 4, 8, 14).
