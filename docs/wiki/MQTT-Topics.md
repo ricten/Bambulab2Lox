@@ -29,7 +29,7 @@ Schema `bambulab/<name>/<wert>`, `<name>` = Name des Druckers aus den Einstellun
 |---|---|---|
 | `duese_c`, `duese_soll_c` | °C | Düse (die gerade aktive): Ist und Soll |
 | `bett_c`, `bett_soll_c` | °C | Druckbett: Ist und Soll |
-| `kammer_c` | °C | Kammer (X1: `chamber_temper`; H2: aus `device.ctc`) |
+| `kammer_c` | °C | Kammer (X1: `chamber_temper`; H2: aus `device.ctc`). Fehlt bei P1, A1 und A2L (kein Sensor) |
 | `luefter/bauteil_prozent`, `hilfs_prozent`, `kammer_prozent`, `duesenkuehlung_prozent` | % | Bauteil-, Hilfs-, Kammerlüfter und Kühlung des Düsenkopfs. Der Drucker meldet 0–15 (15 = 100 %), das Plugin rechnet um (Annahme, am H2C nicht gegen eine Anzeige abgeglichen) |
 
 ## H2: Düsen
