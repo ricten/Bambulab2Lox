@@ -83,6 +83,18 @@ final class BambuMapper
     }
 
     /**
+     * Ist chamber_temper ein Messwert? P1, A1 und A2L haben keinen Kammersensor und melden immer 5.
+     * Solange das Modell nicht bekannt ist (vor der Antwort auf get_version), gilt genau 5 ebenfalls als Platzhalter.
+     */
+    public static function kammerGemessen(?string $modell, $wert): bool
+    {
+        if ($modell === null || $modell === '') {
+            return self::num($wert) !== '5';
+        }
+        return !preg_match('/\b(P1|A1|A2)/i', $modell);
+    }
+
+    /**
      * @param array $p   zusammengefuehrtes Objekt `print`
      * @param array $ver Ergebnis von version() oder leer
      * @return array<string,string> relatives Topic => Wert
@@ -157,7 +169,9 @@ final class BambuMapper
         $set('bett_c', self::num($p['bed_temper'] ?? null));
         $set('bett_soll_c', self::num($p['bed_target_temper'] ?? null));
         if (isset($p['chamber_temper'])) {
-            $set('kammer_c', self::num($p['chamber_temper']));
+            if (self::kammerGemessen($ver['modell'] ?? null, $p['chamber_temper'])) {
+                $set('kammer_c', self::num($p['chamber_temper']));
+            }
         } else {                                    // H2: Kammer in device.ctc.info.temp (gepackt) bzw. info.temp
             $ctc = self::gepackt($dev['ctc']['info']['temp'] ?? ($p['info']['temp'] ?? null));
             if ($ctc !== null) {

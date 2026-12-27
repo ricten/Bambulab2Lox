@@ -202,6 +202,16 @@ check('Gepackte Duesentemperatur beim Aufheizen', BambuMapper::map(['device' => 
 $x = BambuMapper::map(['chamber_temper' => 41.5, 'vt_tray' => ['tray_type' => 'PETG', 'tray_color' => 'FF8800FF', 'id' => '254'],
     'ams' => ['ams' => [['id' => '0', 'humidity' => '3', 'temp' => '24.5', 'tray' => [['id' => '0', 'tray_type' => 'PLA', 'tray_color' => '00AE42FF', 'remain' => -1], ['id' => '1']]]], 'tray_now' => '254']]);
 check('X1/P1: Kammer aus chamber_temper', $x['kammer_c'], '41.5');
+// P1, A1 und A2L haben keinen Kammersensor und melden immer 5 (Integer); X1 und H2D melden einen Messwert
+$kammer = fn($wert, ?string $modell) => BambuMapper::map(['chamber_temper' => $wert, 'bed_temper' => 23.125], ['modell' => $modell, 'firmware' => null])['kammer_c'] ?? null;
+foreach (['Bambu Lab P1P', 'Bambu Lab P1S', 'Bambu Lab A1', 'Bambu Lab A1 mini', 'Bambu Lab A2L'] as $modell) {
+    check("$modell: ohne Kammersensor keine Kammertemperatur", $kammer(5, $modell), null);
+}
+check('Modell noch unbekannt: der Platzhalter 5 wird nicht gesendet', [$kammer(5, null), BambuMapper::map(['chamber_temper' => 5])['kammer_c'] ?? null], [null, null]);
+check('Modell noch unbekannt: ein Messwert wird gesendet', $kammer(24.0, null), '24');
+check('X1C: auch 5 Grad sind ein Messwert', [$kammer(5, 'Bambu Lab X1 Carbon'), $kammer(5.0, 'Bambu Lab X1 Carbon')], ['5', '5']);
+check('H2D: Kammer aus chamber_temper', $kammer(36.0, 'Bambu Lab H2D'), '36');
+check('Ohne Kammersensor bleiben die anderen Temperaturen', BambuMapper::map(['chamber_temper' => 5, 'bed_temper' => 23.125], ['modell' => 'Bambu Lab P1P'])['bett_c'], '23.125');
 check('X1/P1: externe Spule', [$x['extern/typ'], $x['extern/farbe']], ['PETG', 'FF8800']);
 check('AMS: Restmenge -1 (unbekannt) wird nicht gesendet', isset($x['ams/0/slot/0/rest_prozent']), false);
 check('AMS: leerer Slot ist nicht belegt', [$x['ams/0/slot/1/belegt'], isset($x['ams/0/slot/1/typ'])], ['0', false]);

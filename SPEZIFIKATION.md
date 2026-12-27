@@ -67,7 +67,7 @@ Schema `bambulab/<name>/<wert>`, Zahlen mit Punkt, Zustände 0/1, nicht retained
 | `duesenwechsel` | 0/1 | nur H2C: 1 solange `device.holder.stat` ≠ 0 (Düsenhalter tauscht eine Düse am Werkzeugkopf) |
 | `duesen/<id>/typ`, `durchmesser_mm`, `verschleiss` | Text, mm, – | nur H2C: `device.nozzle.info[]` (Düsenhalter mit mehreren Düsen: `type`, `diameter`, `wear`, `fila_id`) |
 | `bett_c`, `bett_soll_c` | °C | `bed_temper`, `bed_target_temper` |
-| `kammer_c` | °C | `chamber_temper` (X1/P1) bzw. `device.ctc.info.temp` (H2, dort fehlt `chamber_temper`) |
+| `kammer_c` | °C | `chamber_temper` (X1; P1, A1 und A2L haben keinen Sensor) bzw. `device.ctc.info.temp` (H2, dort fehlt `chamber_temper`) |
 | `luefter/bauteil_prozent`, `hilfs_`, `kammer_`, `duesenkuehlung_` | % | `cooling_fan_speed`, `big_fan1_speed`, `big_fan2_speed`, `heatbreak_fan_speed` (Bambu meldet 0–15, wird in % umgerechnet) |
 | `geschwindigkeit/stufe`, `prozent` | 1–4, % | `spd_lvl` (1 leise, 2 standard, 3 sport, 4 irrsinn), `spd_mag` |
 | `licht/kammer`, `licht/arbeit`, `licht/kammer2` | 0/1 | `lights_report[]` (`chamber_light`, `work_light`, am H2C zusätzlich `chamber_light2`; Modus `on`/`off`/`flashing`) |
@@ -168,7 +168,7 @@ Gebaut und gegen einen **Fake-Drucker** (MQTT mit TLS, anonymisierte Reports des
 Abweichungen und Ergänzungen gegenüber dem Entwurf:
 - `info/seriennummer` wird **nicht** gesendet (die Seriennummer steht nur in der Konfiguration).
 - Zusätzliche Topics: `ams/<n>/feuchte` (Stufe 1–5), `ams/<n>/feuchte_prozent` (nur wenn `humidity_raw` > 0, AMS 2 Pro), `ams/<n>/trocknung_min`, `ams/<n>/slot/<k>/belegt`, `duese/anzahl`, `zustand/abgebrochen`. Slot-Farbe als `RRGGBB` ohne Alpha.
-- `kammer_c`: `chamber_temper`, sonst `device.ctc.info.temp` (gepackt, untere 16 Bit; am H2C im Ruhezustand ein kleiner Wert, die Packung ist beim Aufheizen der Kammer nicht beobachtet) bzw. `info.temp`.
+- `kammer_c`: `chamber_temper`, sonst `device.ctc.info.temp` (gepackt, untere 16 Bit; am H2C im Ruhezustand ein kleiner Wert, die Packung ist beim Aufheizen der Kammer nicht beobachtet) bzw. `info.temp`. P1, A1 und A2L haben keinen Kammersensor und melden immer `chamber_temper` = 5: Dort wird nichts gesendet. Vor der Antwort auf `get_version` gilt genau 5 als dieser Platzhalter.
 - Lüfter: Skala 0–15 → Prozent (`round(v/15*100)`); die Beziehung zu `fan_gear` (gepackt) ist **nicht** geklärt.
 - `schicht` wird nicht gesendet in `PREPARE` und wenn `layer_num > total_layer_num` (damit fällt der Ausreißer 460 beim Start weg).
 - `pushall` bei Teil-Updates: Modelle, deren `product_name` P1 oder A1 enthält (aus `get_version`); bei X1 und H2 nur beim Verbinden. Vor der Antwort auf `get_version` gilt ein Modell als „voller Zustand“.
