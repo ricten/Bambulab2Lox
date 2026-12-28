@@ -54,8 +54,8 @@ Schema `bambulab/<name>/<wert>`, Zahlen mit Punkt, Zustände 0/1, nicht retained
 | Topic | Einheit | Quelle (`print.…`) |
 |---|---|---|
 | `verbunden` | 0/1 | MQTT-Verbindung steht und Report kommt |
-| `zustand/leerlauf`, `druckt`, `pausiert`, `fertig`, `abgebrochen`, `fehler` | 0/1 | aus `gcode_state` (IDLE, RUNNING, PAUSE, FINISH, FAILED): `abgebrochen` = FAILED mit `print_error` 0, `fehler` = FAILED mit `print_error` ≠ 0; zwischen Auftrag und Start gibt es kurz `PREPARE` (zählt als `druckt`) |
-| `status_text` | Text | `gcode_state` als deutscher Klartext: bereit, bereitet vor, druckt, pausiert, fertig, abgebrochen (FAILED ohne Fehlercode), Fehler (FAILED mit Fehlercode); der Rohwert steht in `status_roh` |
+| `zustand/leerlauf`, `druckt`, `pausiert`, `fertig`, `abgebrochen`, `fehler` | 0/1 | aus `gcode_state` (IDLE, RUNNING, PAUSE, FINISH, FAILED): `abgebrochen` = FAILED mit `print_error` 0 oder einem Abbruch-Code (`0300400C` oder `0500400E`, z. B. P2S), `fehler` = FAILED mit anderem `print_error`; zwischen Auftrag und Start gibt es kurz `PREPARE` (zählt als `druckt`) |
+| `status_text` | Text | `gcode_state` als deutscher Klartext: bereit, bereitet vor, druckt, pausiert, fertig, abgebrochen (FAILED ohne Fehlercode oder mit Abbruch-Code), Fehler (FAILED mit anderem Fehlercode); der Rohwert steht in `status_roh` |
 | `fortschritt_prozent` | % | `mc_percent` |
 | `restzeit_min` | min | `mc_remaining_time` |
 | `schicht`, `schichten_gesamt` | – | `layer_num`, `total_layer_num` |

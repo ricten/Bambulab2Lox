@@ -7,8 +7,8 @@ Schema `bambulab/<name>/<wert>`, `<name>` = Name des Druckers aus den Einstellun
 | Topic | Einheit | Bedeutung |
 |---|---|---|
 | `verbunden` | 0/1 | Verbindung zum Drucker steht und Reports kommen an |
-| `status_text` | Text | Zustand als deutscher Klartext: `bereit`, `bereitet vor`, `druckt`, `pausiert`, `fertig`, `abgebrochen` (FAILED ohne Fehlercode), `Fehler` (FAILED mit Fehlercode) |
-| `zustand/leerlauf`, `druckt`, `pausiert`, `fertig`, `abgebrochen`, `fehler` | 0/1 | genau einer ist 1. `druckt` schließt die Vorbereitung ein. Ein vom Benutzer abgebrochener Druck steht wie ein fehlgeschlagener auf `FAILED`: ohne Fehlercode ist das `abgebrochen`, mit Fehlercode `fehler` |
+| `status_text` | Text | Zustand als deutscher Klartext: `bereit`, `bereitet vor`, `druckt`, `pausiert`, `fertig`, `abgebrochen` (FAILED ohne Fehlercode oder mit Abbruch-Code), `Fehler` (FAILED mit anderem Fehlercode) |
+| `zustand/leerlauf`, `druckt`, `pausiert`, `fertig`, `abgebrochen`, `fehler` | 0/1 | genau einer ist 1. `druckt` schließt die Vorbereitung ein. Ein vom Benutzer abgebrochener Druck steht wie ein fehlgeschlagener auf `FAILED`: ohne Fehlercode oder mit dem Code für einen Abbruch (`0300400C` oder `0500400E`) ist das `abgebrochen`, mit anderem Fehlercode `fehler` |
 | `status_roh` | Text | Zustand, wie ihn die Firmware meldet (IDLE, PREPARE, RUNNING, PAUSE, FINISH, FAILED) |
 | `wlan_dbm` | dBm | WLAN-Signal des Druckers |
 

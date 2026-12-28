@@ -87,7 +87,22 @@ final class BambuMapper
      * @param array $ver Ergebnis von version() oder leer
      * @return array<string,string> relatives Topic => Wert
      */
-    /** Deutscher Klartext zum Zustand des Druckers; FAILED ohne Fehlercode ist ein Abbruch, kein Fehler. */
+    /** Codes fuer einen abgebrochenen Druck, laut Textliste von Bambu: "The task was canceled." und "Job was cancelled." */
+    public const ABBRUCH_CODES = [0x0300400C, 0x0500400E];
+
+    /** Meldet der Drucker einen Fehlercode, der kein Abbruch ist? (mc_print_error_code ist derselbe Wert als Text) */
+    public static function istFehler(array $p): bool
+    {
+        foreach (['print_error', 'mc_print_error_code'] as $k) {
+            $c = (int)($p[$k] ?? 0);
+            if ($c !== 0 && !in_array($c, self::ABBRUCH_CODES, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Deutscher Klartext zum Zustand des Druckers; FAILED ohne Fehlercode oder mit einem Abbruch-Code ist ein Abbruch, kein Fehler. */
     public static function zustandText(?string $state, bool $fehlerCode = false): string
     {
         switch (strtoupper((string)$state)) {
@@ -121,14 +136,14 @@ final class BambuMapper
 
         // --- Zustand
         if ($state !== null && $state !== '') {
-            $fehlerCode = (int)($p['print_error'] ?? 0) !== 0 || (string)($p['mc_print_error_code'] ?? '0') !== '0';
+            $fehlerCode = self::istFehler($p);
             $set('status_text', self::zustandText($state, $fehlerCode));      // deutscher Klartext (bereit, druckt, abgebrochen ...)
             $set('status_roh', $state);                                         // Rohwert des Druckers (IDLE, RUNNING, FAILED ...)
             $set('zustand/leerlauf', $state === 'IDLE' ? '1' : '0');
             $set('zustand/druckt', in_array($state, ['PREPARE', 'RUNNING'], true) ? '1' : '0');      // PREPARE (Vorbereitung) zaehlt als Druck
             $set('zustand/pausiert', $state === 'PAUSE' ? '1' : '0');
             $set('zustand/fertig', $state === 'FINISH' ? '1' : '0');
-            // Ein vom Benutzer abgebrochener Druck steht wie ein fehlgeschlagener auf FAILED (am H2C beobachtet): nur der Fehlercode trennt beides
+            // Ein vom Benutzer abgebrochener Druck steht wie ein fehlgeschlagener auf FAILED (H2C: ohne Fehlercode, P2S: mit 0300400C): nur der Fehlercode trennt beides
             $set('zustand/abgebrochen', $state === 'FAILED' && !$fehlerCode ? '1' : '0');
             $set('zustand/fehler', $state === 'FAILED' && $fehlerCode ? '1' : '0');
         }

@@ -204,7 +204,7 @@ Ein ausgeschalteter Drucker ist kein Fehler (<code>bambulab/status/ok</code> ble
         ['verbunden', '0/1', 'Verbindung zum Drucker steht und Reports kommen an', 'Status'],
         ['status_text', 'Text', 'Zustand des Druckers als Text: bereit, bereitet vor, druckt, pausiert, fertig, abgebrochen, Fehler', 'Status'],
         ['status_roh', 'Text', 'Zustand des Druckers, wie ihn die Firmware meldet: IDLE, PREPARE, RUNNING, PAUSE, FINISH, FAILED', 'Status'],
-        ['zustand/leerlauf | druckt | pausiert | fertig | abgebrochen | fehler', '0/1', 'Zustand als Schalter (druckt schließt die Vorbereitung ein; abgebrochen = FAILED ohne Fehlercode, fehler = FAILED mit Fehlercode)', 'Status'],
+        ['zustand/leerlauf | druckt | pausiert | fertig | abgebrochen | fehler', '0/1', 'Zustand als Schalter (druckt schließt die Vorbereitung ein; abgebrochen = FAILED ohne Fehlercode oder mit dem Code für einen Abbruch, fehler = FAILED mit anderem Fehlercode)', 'Status'],
         ['fortschritt_prozent | restzeit_min', '%, min', 'Fortschritt und Restzeit des Drucks', 'Druck'],
         ['schicht | schichten_gesamt', '-', 'Aktuelle und gesamte Schichtzahl (Ausreißer beim Start werden nicht gesendet)', 'Druck'],
         ['auftrag', 'Text', 'Name des Druckauftrags', 'Druck'],
@@ -347,7 +347,7 @@ foreach ($namen as $a) {
         foreach ($drucker as $dev) {
             [$print, $ver, $err] = $holen($dev, 6);
             $zeile('Drucker ' . $dev['name'], $print !== null, $print !== null
-                ? 'TLS und Anmeldung in Ordnung, ' . ($ver['modell'] ?? 'Modell unbekannt') . ', Firmware ' . ($ver['firmware'] ?? '?') . ', Zustand ' . (isset($print['gcode_state']) ? BambuMapper::zustandText((string)$print['gcode_state'], (int)($print['print_error'] ?? 0) !== 0) : '?')
+                ? 'TLS und Anmeldung in Ordnung, ' . ($ver['modell'] ?? 'Modell unbekannt') . ', Firmware ' . ($ver['firmware'] ?? '?') . ', Zustand ' . (isset($print['gcode_state']) ? BambuMapper::zustandText((string)$print['gcode_state'], BambuMapper::istFehler($print)) : '?')
                 : $err);
         }
         $own = BambuConfig::ownBroker($bbl);

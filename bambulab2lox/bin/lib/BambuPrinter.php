@@ -268,8 +268,7 @@ final class BambuPrinter
         if ($st === null) {
             return null;
         }
-        $fehler = (int)($this->print['print_error'] ?? 0) !== 0 || (string)($this->print['mc_print_error_code'] ?? '0') !== '0';
-        return BambuMapper::zustandText($st, $fehler);
+        return BambuMapper::zustandText($st, BambuMapper::istFehler($this->print));
     }
 
     public function zustand(): ?string

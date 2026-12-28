@@ -122,7 +122,7 @@ Schema ''bambulab/<name>/<wert>'', Zahlen mit Punkt ohne Einheit, Zustände 0/1,
 | ''verbunden'' | 1 = Verbindung zum Drucker steht und Reports kommen an |
 | ''status_text'' | Zustand als Klartext: bereit, bereitet vor, druckt, pausiert, fertig, abgebrochen, Fehler |
 | ''status_roh'' | Zustand, wie ihn die Firmware meldet (IDLE, PREPARE, RUNNING, PAUSE, FINISH, FAILED) |
-| ''zustand/leerlauf'', ''druckt'', ''pausiert'', ''fertig'', ''abgebrochen'', ''fehler'' | Zustand als Schalter, genau einer ist 1 (abgebrochen = FAILED ohne Fehlercode) |
+| ''zustand/leerlauf'', ''druckt'', ''pausiert'', ''fertig'', ''abgebrochen'', ''fehler'' | Zustand als Schalter, genau einer ist 1 (abgebrochen = FAILED ohne Fehlercode oder mit dem Code für einen Abbruch) |
 | ''fortschritt_prozent'', ''restzeit_min'' | Fortschritt (%) und Restzeit (min) |
 | ''schicht'', ''schichten_gesamt'', ''auftrag'' | Schicht, Gesamtzahl der Schichten, Name des Auftrags |
 | ''geschwindigkeit/stufe'', ''geschwindigkeit/prozent'' | 1 leise, 2 standard, 3 sport, 4 irrsinn; Geschwindigkeit in % |

@@ -177,16 +177,21 @@ check('Mapper: ohne print leer', BambuMapper::map([]), []);
 
 // Zustaende
 foreach ([['IDLE', 0, 'zustand/leerlauf'], ['PREPARE', 0, 'zustand/druckt'], ['RUNNING', 0, 'zustand/druckt'], ['PAUSE', 0, 'zustand/pausiert'], ['FINISH', 0, 'zustand/fertig'],
-    ['FAILED', 0, 'zustand/abgebrochen'], ['FAILED', 50348044, 'zustand/fehler']] as [$st, $err, $topic]) {
+    ['FAILED', 0, 'zustand/abgebrochen'], ['FAILED', 50348044, 'zustand/abgebrochen'], ['FAILED', 83902478, 'zustand/abgebrochen'], ['FAILED', 83902530, 'zustand/fehler']] as [$st, $err, $topic]) {
     $r = BambuMapper::map(['gcode_state' => $st, 'print_error' => $err]);
     check("Zustand $st (Fehler $err) -> $topic", $r[$topic], '1');
     check("Zustand $st (Fehler $err): genau ein Zustand", count(array_filter($r, fn($v, $k) => str_starts_with($k, 'zustand/') && $v === '1', ARRAY_FILTER_USE_BOTH)), 1);
 }
 // Klartext des Zustands (kein "FAILED" in der Oberflaeche und in Loxone)
-foreach ([['IDLE', 0, 'bereit'], ['PREPARE', 0, 'bereitet vor'], ['RUNNING', 0, 'druckt'], ['PAUSE', 0, 'pausiert'], ['FINISH', 0, 'fertig'], ['FAILED', 0, 'abgebrochen'], ['FAILED', 50348044, 'Fehler']] as [$st, $err, $text]) {
+foreach ([['IDLE', 0, 'bereit'], ['PREPARE', 0, 'bereitet vor'], ['RUNNING', 0, 'druckt'], ['PAUSE', 0, 'pausiert'], ['FINISH', 0, 'fertig'], ['FAILED', 0, 'abgebrochen'], ['FAILED', 50348044, 'abgebrochen'], ['FAILED', 83902478, 'abgebrochen'], ['FAILED', 83902530, 'Fehler']] as [$st, $err, $text]) {
     $r = BambuMapper::map(['gcode_state' => $st, 'print_error' => $err]);
     check("Klartext $st (Fehler $err) -> $text", [$r['status_text'], $r['status_roh']], [$text, $st]);
 }
+// Abbruch am P2S: FAILED mit 0300400C in beiden Feldern, bis der naechste Druck startet
+$mb = BambuMapper::map(['gcode_state' => 'FAILED', 'print_error' => 50348044, 'mc_print_error_code' => '50348044', 'fail_reason' => '50348044']);
+check('Abbruch mit Code in beiden Feldern: abgebrochen, Code bleibt sichtbar', [$mb['status_text'], $mb['zustand/abgebrochen'], $mb['zustand/fehler'], $mb['fehler/code']], ['abgebrochen', '1', '0', '50348044']);
+$mb = BambuMapper::map(['gcode_state' => 'FAILED', 'print_error' => 0, 'mc_print_error_code' => '83902530']);
+check('Fehlercode nur in mc_print_error_code: Fehler', [$mb['status_text'], $mb['zustand/fehler']], ['Fehler', '1']);
 // Plausibilitaet der Schichtzahl: beim Start meldet der H2C kurz die Schichtzahl des vorigen Drucks
 check('Schicht-Ausreisser (460 bei 30 gesamt) wird nicht gesendet', isset(BambuMapper::map(['gcode_state' => 'RUNNING', 'layer_num' => 460, 'total_layer_num' => 30])['schicht']), false);
 check('Schicht in der Vorbereitung wird nicht gesendet', isset(BambuMapper::map(['gcode_state' => 'PREPARE', 'layer_num' => 3, 'total_layer_num' => 30])['schicht']), false);
@@ -552,6 +557,8 @@ if (!$bblSkip) {
     @unlink($dir . '/mqtt.log');
     $inject("bambulab/befehl/p1/stopp\t1\n");
     check('P1 Stopp: ausgefuehrt, abgebrochen = 1', waitFor(fn() => str_contains($mlog(), "bambulab/befehl/p1/stopp/quittung\tausgefuehrt") && $has('bambulab/p1/zustand/abgebrochen', '1')), true);
+    check('P1 Stopp: der Abbruch-Code 0300400C ist kein Fehler', [waitFor(fn() => $has('bambulab/p1/fehler/code', '50348044')), $has('bambulab/p1/status_text', 'abgebrochen'), $has('bambulab/p1/zustand/fehler', '1')], [true, true, false]);
+    check('P1 Stopp: Klartext in status.json', waitFor(fn() => ($stat()['drucker']['p1']['zustand_text'] ?? null) === 'abgebrochen'), true);
     sleep(2);
     @unlink($dir . '/mqtt.log');
     $inject("bambulab/befehl/p1/stopp\t1\n");

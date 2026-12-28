@@ -244,6 +244,8 @@ while (true) {
                             $print['gcode_state'] = 'RUNNING';
                         } elseif ($cmd === 'stop') {
                             $print['gcode_state'] = 'FAILED';
+                            $print['print_error'] = 50348044;       // 0300400C "The task was canceled." (am P2S beobachtet)
+                            $print['mc_print_error_code'] = '50348044';
                             $print['mc_percent'] = 0;
                         } else {
                             $lvl = (int)($o2['print']['param'] ?? 2);
